@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import {
+    ContribCalendar,
+    MagmaContribCalendar,
     MagmaInput,
     MagmaInputElement,
     MagmaInputSelect,
@@ -15,8 +17,15 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { ListClassementsComponent } from './list-classements.component';
 
-import { Category, Classement, SortClassementCol, SortDirection } from '../../interface/interface';
+import {
+    Category,
+    Classement,
+    SortClassementCol,
+    SortDirection,
+    StatsResultClassementDate,
+} from '../../interface/interface';
 import { APIClassementService } from '../../services/api.classement.service';
+import { APIStatsService } from '../../services/api.stats.service';
 import { CategoriesService } from '../../services/categories.service';
 import { GlobalService } from '../../services/global.service';
 
@@ -30,6 +39,7 @@ import { GlobalService } from '../../services/global.service';
         ListClassementsComponent,
         TranslocoPipe,
         MagmaPagination,
+        MagmaContribCalendar,
         MagmaInput,
         MagmaInputElement,
         MagmaInputText,
@@ -39,6 +49,7 @@ import { GlobalService } from '../../services/global.service';
 })
 export class AdminClassementsComponent implements OnDestroy {
     private readonly classementService = inject(APIClassementService);
+    private readonly statsService = inject(APIStatsService);
     private readonly route = inject(ActivatedRoute);
     private readonly categories = inject(CategoriesService);
     private readonly translate = inject(TranslocoService);
@@ -61,8 +72,13 @@ export class AdminClassementsComponent implements OnDestroy {
     sort: SortClassementCol = 'dateCreate';
     direction: SortDirection = 'DESC';
 
+    calendarData: ContribCalendar = [];
+    calendarMin: string = '';
+    calendarMax: string = '';
+
     constructor() {
         this.updateTitle();
+        this.loadCalendar();
 
         this._sub.push(
             this.route.queryParams.subscribe(params => {
@@ -88,6 +104,23 @@ export class AdminClassementsComponent implements OnDestroy {
 
     ngOnDestroy() {
         this._sub.clear();
+    }
+
+    async loadCalendar() {
+        const now = new Date();
+        const oneYearAgo = new Date(now);
+        oneYearAgo.setFullYear(now.getFullYear() - 1);
+        this.calendarMin = oneYearAgo.toISOString().split('T')[0];
+        this.calendarMax = now.toISOString().split('T')[0];
+
+        try {
+            const result = await this.statsService.getStats<StatsResultClassementDate>({
+                target: 'classement',
+                period: 'day',
+            });
+            this.calendarData = result.stats.map(e => ({ date: e.date, value: e.count }));
+        } catch {}
+        this.cd.markForCheck();
     }
 
     resteFilter(filterInput: HTMLInputElement) {

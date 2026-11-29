@@ -15,6 +15,9 @@
 }
 
 @if (!loading) {
+  @if (calendarData.length) {
+    <mg-contrib-calendar [calendar]="calendarData" [min]="calendarMin" [max]="calendarMax" firstDayOfWeek="Monday" />
+  }
   @if (users[page] && users[page].length) {
     @if (total) {
       <mg-paginate

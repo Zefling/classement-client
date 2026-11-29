@@ -4,8 +4,10 @@ import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angul
 import { ActivatedRoute } from '@angular/router';
 
 import {
+    ContribCalendar,
     MagmaBlockMessage,
     MagmaClickEnterDirective,
+    MagmaContribCalendar,
     MagmaDialog,
     MagmaInput,
     MagmaInputCheckbox,
@@ -27,8 +29,9 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { ListClassementsComponent } from './list-classements.component';
 
-import { SortDirection, SortUserCol, User } from '../../interface/interface';
+import { SortDirection, SortUserCol, StatsResultUserDate, User } from '../../interface/interface';
 import { Role } from '../../services/api.moderation';
+import { APIStatsService } from '../../services/api.stats.service';
 import { APIUserService } from '../../services/api.user.service';
 import { GlobalService } from '../../services/global.service';
 
@@ -44,6 +47,7 @@ import { GlobalService } from '../../services/global.service';
         DatePipe,
         TranslocoPipe,
         MagmaPagination,
+        MagmaContribCalendar,
         MagmaDialog,
         MagmaTable,
         MagmaTableGroup,
@@ -62,6 +66,7 @@ import { GlobalService } from '../../services/global.service';
 })
 export class AdminUsersComponent implements OnDestroy {
     private readonly userService = inject(APIUserService);
+    private readonly statsService = inject(APIStatsService);
     private readonly route = inject(ActivatedRoute);
     private readonly mgMessage = inject(MagmaMessages);
     private readonly translate = inject(TranslocoService);
@@ -90,8 +95,13 @@ export class AdminUsersComponent implements OnDestroy {
     isAdmin = false;
     showError?: string;
 
+    calendarData: ContribCalendar = [];
+    calendarMin: string = '';
+    calendarMax: string = '';
+
     constructor() {
         this.updateTitle();
+        this.loadCalendar();
 
         this._sub.push(
             this.route.queryParams.subscribe(params => {
@@ -124,6 +134,23 @@ export class AdminUsersComponent implements OnDestroy {
 
     ngOnDestroy(): void {
         this._sub.clear();
+    }
+
+    async loadCalendar() {
+        const now = new Date();
+        const oneYearAgo = new Date(now);
+        oneYearAgo.setFullYear(now.getFullYear() - 1);
+        this.calendarMin = oneYearAgo.toISOString().split('T')[0];
+        this.calendarMax = now.toISOString().split('T')[0];
+
+        try {
+            const result = await this.statsService.getStats<StatsResultUserDate>({
+                target: 'user',
+                period: 'day',
+            });
+            this.calendarData = result.stats.map(e => ({ date: e.date, value: e.count }));
+        } catch {}
+        this.cd.markForCheck();
     }
 
     resteFilter(filterInput: HTMLInputElement) {
