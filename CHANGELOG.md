@@ -8,7 +8,7 @@
 - Add scale preference
 - Move tiles in a common component
 - Move edit-modes to sub components
-- Fix keaybord `ctrl` + `↑` / `↓`
+- Fix keyboard `ctrl` + `↑` / `↓`
 - **Magma**
     - update CSS
 - **html2canvas**
